@@ -1,9 +1,11 @@
 """Intelligent Traffic Monitoring command-line demo."""
 
 import argparse
+import sys
 import csv
 import math
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import cv2
 
@@ -85,13 +87,28 @@ def analyze(path, line_ratio=0.5, min_area=150):
         video.release()
 
 
-def main():
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
     parser = argparse.ArgumentParser()
     parser.add_argument("video", type=Path)
     parser.add_argument("--line", type=float, default=0.5)
     parser.add_argument("--min-area", type=int, default=150)
     parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+    if not argv:
+        from generate_demo import generate
+
+        try:
+            with TemporaryDirectory() as directory:
+                path = Path(directory) / "demo.avi"
+                generate(path)
+                print("frame,track,direction")
+                for event in analyze(path):
+                    print(f"{event['frame']},{event['track']},{event['direction']}")
+        except (OSError, ValueError, RuntimeError, cv2.error) as error:
+            parser.error(str(error))
+        return
+    args = parser.parse_args(argv)
     try:
         if args.video.resolve() == args.output.resolve():
             raise ValueError("Choose a separate output path.")
