@@ -3,27 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Traffic crossing monitor · Khuzaima Ruknuddin</title>
-<link rel="stylesheet" href="./style.css">
-<script defer src="./data.js"></script>
-<script defer src="./app.js"></script>
+<meta name="theme-color" content="#0c1015">
+<meta name="description" content="Count directional traffic crossings in your browser with a camera, local video or simulated highway. Export timestamped events without uploading footage.">
+<title>FlowLens · Traffic monitor</title>
+<link rel="stylesheet" href="./monitor.css?v=1">
+<link rel="preload" as="image" href="./road.jpg">
+<script defer src="./engine.js?v=1"></script>
+<script defer src="./monitor.js?v=1"></script>
 </head>
-<body style="--accent:#74d9ff">
-<main>
-<header><a href="https://github.com/Ruknuddin07"><span class="logo">KR</span>Khuzaima Ruknuddin</a><a href="https://github.com/Ruknuddin07/intelligent-traffic-monitoring">View source ↗</a></header>
-<div class="intro"><span class="tag">INTERACTIVE DEMO &nbsp; / &nbsp; OPENCV REPLAY</span>
-<h1>Traffic crossing monitor</h1><p>Move the counting line or scrub through the clip to see when each tracked vehicle crosses it.</p></div>
-<div class="grid">
-<section><h2>Replay controls</h2>
-<div><div class="row"><label for="line">Counting line</label><output id="position"></output></div><input id="line" type="range" min="30" max="70" step="5" value="50"></div>
-<div><div class="row"><label for="frame">Frame</label><output id="time"></output></div><input id="frame" type="range" min="0" max="40" value="15"></div>
-<div class="chips"><button class="primary" id="play">Play</button><button id="end">Show crossings</button><button id="reset">Reset</button></div>
-<div id="events" aria-live="polite"></div></section>
-<section><div class="row"><small>TRACK VIEW</small><b id="total"></b></div>
-<canvas width="640" height="400" id="view" aria-label="Two simulated vehicles moving in opposite directions across a counting line"></canvas>
-<div class="row"><span>↓ Track 1</span><span>↑ Track 2</span></div></section>
-</div>
-<footer><p>The animation recreates the repository’s synthetic clip at half speed. Crossing times come from OpenCV runs at nine line positions. Use the Python app to process video files.</p><a href="https://github.com/Ruknuddin07/intelligent-traffic-monitoring#readme">Run the Python app ↗</a></footer>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="#monitor"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#43e7c0" d="M1 29 12 6h7L8 29zm11 0L23 6h7L19 29zm11 0 8-17 4 8-5 9z"/></svg>FlowLens</a>
+  <nav><a href="#monitor" data-i="monitor">Monitor</a><a href="#analytics" data-i="chart">Analytics</a><a href="#sessions" data-i="history">Sessions</a></nav>
+  <div class="tools">
+    <button data-i="help" id="guide" class="bare" title="Guide">Guide</button>
+    <button data-i="settings" id="settings" class="ico" aria-label="Detection settings" title="Detection settings"></button>
+    <a class="ico" href="https://github.com/Ruknuddin07/intelligent-traffic-monitoring" target="_blank" rel="noopener" data-i="github" aria-label="GitHub repository" title="GitHub"></a>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <h1 id="heading">Traffic monitor</h1>
+    <div class="actions">
+      <button id="source" data-i="video">Change source</button>
+      <button id="save" data-i="save">Save session</button>
+      <button id="export" data-i="download" class="primary">Export CSV</button>
+    </div>
+  </div>
+  <div id="monitor" class="board">
+    <section id="viewer" class="panel">
+      <div class="stage" id="stage">
+        <canvas id="feed" width="1280" height="720" aria-label="Traffic feed with motion tracks and a movable counting line"></canvas>
+        <div class="overlay"><span class="sourceName"><b id="dot"></b><span id="camera">Highway demo</span></span><span class="stamp" id="stamp">SIMULATION</span></div>
+        <div class="controls">
+          <button id="play" class="ico" aria-label="Pause" data-i="pause"></button>
+          <button id="restart" class="ico" aria-label="Restart session" title="Restart session" data-i="reset"></button>
+          <output id="timer">00:00</output>
+          <span class="spacer"></span>
+          <button id="stop" hidden data-i="stop">Stop camera</button>
+          <button id="capture" class="ico" aria-label="Download snapshot" title="Download snapshot" data-i="camera"></button>
+          <button id="full" class="ico" data-i="expand" aria-label="Full screen" title="Full screen"></button>
+        </div>
+      </div>
+      <div class="adjust">
+        <label for="line" data-i="line">Counting line</label>
+        <input id="line" type="range" min="10" max="90" value="50" aria-label="Counting line position">
+        <output for="line" id="percent">50%</output>
+        <label class="toggle"><input id="boxes" type="checkbox" checked><span></span>Tracking boxes</label>
+      </div>
+    </section>
+    <aside>
+      <section class="panel totals">
+        <div class="row"><h2>Total crossings</h2><span id="status" class="live">Running</span></div>
+        <strong id="total">0</strong>
+        <div class="split"><i id="ratio"></i></div>
+        <div class="counts">
+          <div><span class="up" id="first">Upward</span><b id="up">0</b></div>
+          <div><span class="down" id="second">Downward</span><b id="down">0</b></div>
+        </div>
+      </section>
+      <section class="panel flow">
+        <div class="row"><h2>Traffic flow</h2><small>Last 60 sec</small></div>
+        <div class="rate"><strong id="rate">0</strong> <small>crossings</small></div>
+        <div id="chart"></div>
+      </section>
+    </aside>
+  </div>
+  <section class="panel detail" id="analytics" hidden></section>
+  <section class="panel detail" id="sessions" hidden></section>
+  <section class="panel log" id="log">
+    <div class="row top"><h2 data-i="activity" id="logheading">Recent crossings</h2>
+    <a href="#analytics" class="accent" id="all">View all <span data-i="right"></span></a>
+    <select id="filter" aria-label="Filter direction" hidden></select></div>
+    <table><thead><tr><th>Elapsed time</th><th>Track ID</th><th>Direction</th><th>Line position</th><th>Source</th></tr></thead><tbody id="rows"></tbody></table>
+    <div id="pager" hidden><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+  </section>
+  <noscript>Enable JavaScript to run the traffic monitor.</noscript>
+  <footer><span data-i="shield">Processed on this device</span><span>FlowLens · <a href="https://github.com/Ruknuddin07">Khuzaima Ruknuddin</a></span></footer>
 </main>
+<video id="video" muted playsinline hidden></video>
+<dialog id="popup" aria-labelledby="title"></dialog>
+<div id="notice" role="status" hidden></div>
 </body>
 </html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic crossing monitor · Khuzaima Ruknuddin</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./data.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body style="--accent:#74d9ff">
+<main>
+<header><a href="./"><span class="logo">←</span>Back to FlowLens</a><a href="https://github.com/Ruknuddin07/intelligent-traffic-monitoring">View source ↗</a></header>
+<div class="intro"><span class="tag">INTERACTIVE DEMO &nbsp; / &nbsp; OPENCV REPLAY</span>
+<h1>Traffic crossing monitor</h1><p>Move the counting line or scrub through the clip to see when each tracked vehicle crosses it.</p></div>
+<div class="grid">
+<section><h2>Replay controls</h2>
+<div><div class="row"><label for="line">Counting line</label><output id="position"></output></div><input id="line" type="range" min="30" max="70" step="5" value="50"></div>
+<div><div class="row"><label for="frame">Frame</label><output id="time"></output></div><input id="frame" type="range" min="0" max="40" value="15"></div>
+<div class="chips"><button class="primary" id="play">Play</button><button id="end">Show crossings</button><button id="reset">Reset</button></div>
+<div id="events" aria-live="polite"></div></section>
+<section><div class="row"><small>TRACK VIEW</small><b id="total"></b></div>
+<canvas width="640" height="400" id="view" aria-label="Two simulated vehicles moving in opposite directions across a counting line"></canvas>
+<div class="row"><span>↓ Track 1</span><span>↑ Track 2</span></div></section>
+</div>
+<footer><p>The animation recreates the repository’s synthetic clip at half speed. Crossing times come from OpenCV runs at nine line positions. Use the Python app to process video files.</p><a href="https://github.com/Ruknuddin07/intelligent-traffic-monitoring#readme">Run the Python app ↗</a></footer>
+</main>
+</body>
+</html>
